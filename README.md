@@ -1,0 +1,117 @@
+# Strapline
+
+Ask Claude about your own WHOOP data. Strapline is a small local server (using the Model Context Protocol) that lets Claude Desktop read your recovery, sleep, strain and workouts straight from WHOOP's official developer API. Everything runs on your Mac. There is no Strapline cloud.
+
+> Strapline is an independent project and is not affiliated with, endorsed by, or sponsored by WHOOP.
+
+```text
+You:     How did I sleep this week, and does it line up with my recovery?
+Claude:  [calls get_sleep_range and get_recovery_range] You averaged 7h 02m of sleep...
+```
+
+## What you get
+
+- 9 read-only tools: profile, body measurements, recovery, sleep, strain, workouts and a one-call daily summary (see [docs/tools.md](docs/tools.md)).
+- Sign-in with WHOOP's OAuth 2.0 flow. Tokens refresh themselves and live in `~/.strapline/` with owner-only permissions.
+- A `strapline doctor` command that tells you exactly what is wrong when something breaks.
+- Ready-made Claude skills for a weekly recovery review, sleep coaching, training load checks and a daily check-in (see [skills/](skills)).
+- Plain-English prompts to try in [USER_GUIDE.md](USER_GUIDE.md).
+
+## Requirements
+
+- A Mac (the installer targets macOS; Linux works by following [docs/setup.md](docs/setup.md))
+- Node.js 20 or newer (`brew install node`)
+- A WHOOP membership and the WHOOP app
+- Claude Desktop
+
+## Quickstart
+
+1. Install Node 20+ if you do not have it: `brew install node`
+2. Create your own WHOOP developer app (about 3 minutes, walkthrough below). Keep the **Client ID** and **Client Secret** handy.
+3. Get this folder onto your Mac and open Terminal in it: `cd strapline`
+4. Run the installer: `./install.sh`
+5. When prompted, paste your Client ID and Client Secret and press Enter for the default redirect URI.
+6. Your browser opens WHOOP. Log in and press **Allow**. The terminal says "Connected as <your name>".
+7. Fully quit Claude Desktop (**Cmd+Q**) and reopen it.
+8. Ask Claude: *"Give me my WHOOP daily summary."*
+9. Optional: add the skills (see [Skills](#skills)).
+
+If anything goes wrong, run `node dist/cli.js doctor` and see [docs/setup.md](docs/setup.md#troubleshooting).
+
+## Creating your WHOOP developer app
+
+Every person uses their own app. Your credentials never leave your computer, and nobody else's keys will work for your data.
+
+1. Go to <https://developer-dashboard.whoop.com> and sign in with your normal WHOOP account.
+2. If it asks you to create a team, give it any name (for example your own name) and continue.
+3. Choose **Create App** (or **Create new app**).
+4. Fill in the form:
+   - **App name:** anything you like, for example "Strapline (me)".
+   - **Logo / description / contacts:** optional or anything sensible; use your own email.
+   - **Privacy policy URL:** if the form requires one, any URL you control works for a personal app.
+5. **Redirect URLs:** add exactly `http://localhost:8787/callback`. It must match character for character: no trailing slash, `http` not `https`. (If port 8787 is busy on your Mac, use another port here and enter the same URL during `strapline setup`.)
+6. **Scopes:** tick all of these:
+
+   | Scope | Why Strapline needs it |
+   | --- | --- |
+   | `read:recovery` | recovery scores, HRV, resting heart rate |
+   | `read:sleep` | sleep stages, performance, consistency |
+   | `read:cycles` | daily strain |
+   | `read:workout` | workouts |
+   | `read:profile` | your name |
+   | `read:body_measurement` | height, weight, max heart rate |
+
+   The `offline` scope (so sign-in can renew itself) is requested automatically by Strapline during sign-in. If your form shows an **offline** checkbox, tick it too.
+7. Save the app. Copy the **Client ID** and **Client Secret** from the app page. Treat the secret like a password.
+
+WHOOP changes its dashboard now and then, so labels may differ slightly. The two things that matter are the exact redirect URL and the scopes. Official reference: <https://developer.whoop.com/docs/developing/oauth>.
+
+## Skills
+
+Skills teach Claude *how* to use the tools well (what a good weekly review looks like, how to talk about HRV without overclaiming). The folders in [skills/](skills) are standard Claude Agent Skills.
+
+- **Claude Desktop / claude.ai:** run `npm run skills:zip`, then open Settings, Capabilities, Skills, and upload each zip from `dist/skills/`.
+- **Claude Code:** `mkdir -p ~/.claude/skills && cp -R skills/* ~/.claude/skills/`
+
+Details in [docs/setup.md](docs/setup.md#skills).
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `strapline setup` | Save your WHOOP app's Client ID, Secret, redirect URI and time zone |
+| `strapline auth` | Sign in to WHOOP in the browser and save tokens |
+| `strapline doctor` | Check config, tokens, scopes, API reachability and the Claude Desktop entry |
+| `strapline serve` | Run the MCP server on stdio (Claude Desktop does this for you) |
+| `strapline claude-config add/remove/show` | Manage the Claude Desktop entry (always backs up first) |
+| `strapline logout` | Delete saved tokens from this computer |
+| `strapline revoke` | Ask WHOOP to revoke access, then delete saved tokens |
+
+The installer does not put `strapline` on your PATH; run commands as `node dist/cli.js <command>` from this folder, or run `npm link` once to get a global `strapline` command.
+
+## Docs
+
+- [docs/setup.md](docs/setup.md): detailed setup, manual steps, troubleshooting
+- [docs/tools.md](docs/tools.md): every tool, its parameters and example output
+- [docs/privacy.md](docs/privacy.md): where your data goes and how to revoke access
+- [docs/faq.md](docs/faq.md): common questions
+- [docs/agent-instructions.md](docs/agent-instructions.md): how an AI should use the tools well
+- [USER_GUIDE.md](USER_GUIDE.md): things to ask Claude
+- [AGENTS.md](AGENTS.md): for coding agents working on this repo
+
+## Development
+
+```bash
+npm install
+npm run build    # compile TypeScript to dist/
+npm test         # vitest, with mocked WHOOP responses
+npm run smoke    # start the built server over stdio and list its tools
+```
+
+## Health data disclaimer
+
+Strapline reports what WHOOP measured. It is not a medical device and nothing it returns is medical advice. Talk to a clinician about health concerns.
+
+## License
+
+MIT. Copyright (c) 2026 Apoorv Singh. See [LICENSE](LICENSE).
