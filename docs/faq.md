@@ -18,6 +18,21 @@ Please don't. The secret is a credential tied to the app's owner, so sharing it 
 **Does it work with Windows or Linux?**
 The installer targets macOS and Claude Desktop's macOS config path. The server itself is plain Node and works anywhere Node 20 runs; use the manual steps in [setup.md](setup.md) and point your MCP client at `node dist/cli.js serve`.
 
+**My AI app runs on a cloud VM (for example Claude Duet) and can only add a connector by URL. Can I use Strapline?**
+Yes, with remote mode: run `strapline serve --http` on an always-on server (Fly.io, Railway, Docker, or a Mac behind a Cloudflare Tunnel) and add `https://your-host/mcp/<token>` as a custom connector. See [remote.md](remote.md).
+
+**Which mode should I pick?**
+Local (stdio) if your app can run programs on your own computer, like Claude Desktop or Claude Code. Remote if it can only take a URL. Both are in the README's "Which mode do I need?" table.
+
+**Why is the secret in the connector URL?**
+Many connector dialogs only take a URL. A long random path is the simplest protection that works with all of them. If your dialog has an API key / request headers field, use `Authorization: Bearer <token>` on `/mcp` instead, which keeps the secret out of URLs. Details and the OAuth alternative are in [remote.md](remote.md#access-control).
+
+**Is remote mode free?**
+The software is. Hosting is cheap rather than free: on Fly.io the smallest Machine plus a 1 GB volume is roughly $2.35 a month (checked at writing), which Fly's personal free allowance is meant to cover. A Mac you already own plus a Cloudflare Tunnel costs only the domain name.
+
+**Can several people share one remote server?**
+No. A server holds one WHOOP account's tokens. Each person runs their own.
+
 **Does it work with other AI apps?**
 Any app that can launch a stdio MCP server works. The command is `node /path/to/strapline/dist/cli.js serve`.
 
@@ -37,13 +52,13 @@ As far as WHOOP stores your data. Each call is limited to 120 days; ask for seve
 No. The `offline` scope gives Strapline a refresh token, and it renews its own access automatically. You only re-run `strapline auth` if access is revoked, you change the app's secret, or WHOOP invalidates the refresh token.
 
 **Does it work if my laptop is offline?**
-No. Each question calls WHOOP's API live.
+No. Each question calls WHOOP's API live. In remote mode your server must be online instead, not your laptop.
 
 **What is the rate limit?**
 WHOOP's default is 100 requests per minute and 10,000 per day per app. A normal question uses one to five requests.
 
 **Where are my tokens?**
-`~/.strapline/tokens.json`, mode 600. See [privacy.md](privacy.md).
+Local mode: `~/.strapline/tokens.json`, mode 600. Remote mode: `tokens.json` in the server's data directory (`STRAPLINE_DATA_DIR`, `/data` in Docker). See [privacy.md](privacy.md).
 
 **How do I update?**
 Replace the folder with the newer version (keep `~/.strapline`, it holds your sign-in), then run `./install.sh` again.

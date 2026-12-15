@@ -4,7 +4,7 @@ Instructions for coding agents (and humans) working on the Strapline repository.
 
 ## What this project is
 
-Strapline is a local MCP server (stdio) that exposes a user's own WHOOP data to Claude Desktop through WHOOP's official developer API v2. TypeScript, Node 20+, ESM. Runtime dependencies are deliberately minimal: `@modelcontextprotocol/sdk` and `zod`. Everything else (OAuth, HTTP, CLI prompts, browser opening) is hand-written on Node built-ins. It is not affiliated with WHOOP.
+Strapline is an MCP server that runs in two modes, **local stdio** (Claude Desktop / Claude Code) and **hosted Streamable HTTP** (apps that can only add a connector by URL), and exposes a user's own WHOOP data to Claude Desktop through WHOOP's official developer API v2. TypeScript, Node 20+, ESM. Runtime dependencies are deliberately minimal: `@modelcontextprotocol/sdk` and `zod`. Everything else (OAuth, HTTP, CLI prompts, browser opening) is hand-written on Node built-ins. It is not affiliated with WHOOP.
 
 ## Commands
 
@@ -15,6 +15,8 @@ Strapline is a local MCP server (stdio) that exposes a user's own WHOOP data to 
 | `npm run typecheck` | Type check only |
 | `npm test` | Vitest; all WHOOP responses are mocked, no network |
 | `npm run smoke` | Spawn the built server over stdio, list tools, make one unconfigured call |
+| `node dist/cli.js serve --http` | Run the hosted server (needs `PUBLIC_BASE_URL` etc., see [docs/remote.md](docs/remote.md)) |
+| `docker build -t strapline .` | Build the hosted image |
 | `npm run skills:zip` | Zip each skill in `skills/` into `dist/skills/` |
 | `node dist/cli.js doctor` | Diagnose a local install |
 
@@ -24,7 +26,9 @@ Run `npm run build && npm test && npm run smoke` before finishing any change.
 
 ```text
 src/
-  cli.ts           command dispatcher: setup, auth, doctor, serve, claude-config, logout, revoke
+  cli.ts           command dispatcher: setup, auth, doctor, serve [--http], remote-info, claude-config, logout, revoke
+  http.ts          hosted mode: node:http router with /healthz, /mcp[/<token>], /auth/start, /auth/callback
+  security.ts      constant-time compare, FailureLimiter (bad-secret rate limit), server secret generation/storage
   server.ts        builds the McpServer, registers every ToolDef, converts errors to tool errors
   tools.ts         the tool registry (name, description, zod input shape, handler)
   client.ts        WhoopClient: bearer auth, refresh, 401 retry, 429 handling, pagination (collect)
@@ -42,7 +46,16 @@ skills/            Claude Agent Skills (SKILL.md each)
 docs/              user and agent documentation
 ```
 
-Data flow for a tool call: Claude calls a tool, `server.ts` builds a context (config, `WhoopClient`, time zone), the handler in `tools.ts` calls `client.get` or `client.collect`, `normalize.ts` shapes the records, and the result is returned as JSON text. Any thrown error is converted by `errorMessage()` into an `isError` result; the server never crashes on a bad call.
+Hosted (HTTP) mode, in `src/http.ts`:
+
+- `/mcp/<token>` or `/mcp` + `Authorization: Bearer` is the MCP endpoint. It is **stateless**: each POST builds a fresh `McpServer` (via `createServer`) and a `StreamableHTTPServerTransport` with `sessionIdGenerator: undefined` and `enableJsonResponse: true`, so there are no sessions to clean up and GET/DELETE return 405.
+- The token is checked with `safeEqual` (sha256 + `timingSafeEqual`). Wrong tokens are counted per client IP by `FailureLimiter`; once over the limit even the right token gets 429 until the window passes. Missing tokens are not counted. Never log URLs, tokens or secrets; the first-run banner in `cli.ts` is the only place a generated secret is printed.
+- `/auth/start` (GET form, POST admin secret) issues a one-time in-memory `state` and redirects to WHOOP with redirect URI `<PUBLIC_BASE_URL>/auth/callback`. The callback only accepts a state it issued (single use, 10 minute expiry), exchanges the code, and saves tokens with `saveTokens` in the data directory (`STRAPLINE_DATA_DIR`). The callback itself needs no admin secret because an unguessable state can only exist after admin login.
+- Credentials come from env (`STRAPLINE_CLIENT_ID/SECRET`); the redirect URI is passed to `loadConfig` as an override so it cannot drift from `PUBLIC_BASE_URL`.
+- The tools, client and normalization code are shared unchanged between modes. Only the transport and auth differ. Keep it that way: do not add mode-specific behavior inside `tools.ts`.
+- Tests (`test/http.test.ts`) boot the real server on port 0 with a mocked WHOOP `fetch` and talk to it with the SDK's `StreamableHTTPClientTransport`.
+
+Data flow for a stdio tool call: Claude calls a tool, `server.ts` builds a context (config, `WhoopClient`, time zone), the handler in `tools.ts` calls `client.get` or `client.collect`, `normalize.ts` shapes the records, and the result is returned as JSON text. Any thrown error is converted by `errorMessage()` into an `isError` result; the server never crashes on a bad call.
 
 Important behaviors to preserve:
 
@@ -79,7 +92,8 @@ Important behaviors to preserve:
 
 ## Things not to do
 
-- Do not run a live OAuth flow or call WHOOP from automated tests or CI.
+- Do not run a live OAuth flow or call WHOOP from automated tests or CI (HTTP tests inject a mocked `fetch`).
 - Do not write to Claude Desktop's real config in tests; use `CLAUDE_DESKTOP_CONFIG` pointing at a temp file.
-- Do not log to stdout in `serve` mode.
+- Do not log to stdout in stdio `serve` mode. (In `serve --http` stdout is free, but still never log secrets, tokens or request URLs.)
+- Do not accept credentials from query strings, and do not weaken the rate limit or the constant-time comparison.
 - Do not widen scopes beyond read access.

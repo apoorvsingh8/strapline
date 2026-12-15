@@ -35,7 +35,10 @@ export async function writeStoredConfig(cfg: StoredConfig, env: NodeJS.ProcessEn
 }
 
 /** Environment variables win over the config file. */
-export async function loadConfig(env: NodeJS.ProcessEnv = process.env): Promise<StraplineConfig> {
+export async function loadConfig(
+  env: NodeJS.ProcessEnv = process.env,
+  overrides: { redirectUri?: string } = {},
+): Promise<StraplineConfig> {
   const stored = await readStoredConfig(env);
   const clientId = env.STRAPLINE_CLIENT_ID || stored.clientId;
   const clientSecret = env.STRAPLINE_CLIENT_SECRET || stored.clientSecret;
@@ -43,7 +46,7 @@ export async function loadConfig(env: NodeJS.ProcessEnv = process.env): Promise<
   return {
     clientId,
     clientSecret,
-    redirectUri: env.STRAPLINE_REDIRECT_URI || stored.redirectUri || DEFAULT_REDIRECT_URI,
+    redirectUri: overrides.redirectUri || env.STRAPLINE_REDIRECT_URI || stored.redirectUri || DEFAULT_REDIRECT_URI,
     timezone: env.STRAPLINE_TIMEZONE || stored.timezone || undefined,
   };
 }

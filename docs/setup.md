@@ -2,6 +2,8 @@
 
 This is the detailed version of the README quickstart, including manual steps and troubleshooting.
 
+> This guide is for **local mode** (Claude Desktop, Claude Code). If your AI app can only add a connector by URL, such as Claude Duet, use [remote mode](remote.md) instead.
+
 ## 1. Prerequisites
 
 - macOS (Linux works with the manual steps below), Node.js 20+, npm
@@ -58,7 +60,7 @@ Settings live in `~/.strapline/config.json` (created by `strapline setup`, mode 
 | Client Secret | `clientSecret` | `STRAPLINE_CLIENT_SECRET` | none (required) |
 | Redirect URI | `redirectUri` | `STRAPLINE_REDIRECT_URI` | `http://localhost:8787/callback` |
 | Time zone | `timezone` | `STRAPLINE_TIMEZONE` | this computer's zone |
-| Data folder | n/a | `STRAPLINE_HOME` | `~/.strapline` |
+| Data folder | n/a | `STRAPLINE_DATA_DIR` (or `STRAPLINE_HOME`) | `~/.strapline` |
 
 Tokens are saved to `~/.strapline/tokens.json` (mode 600) and refreshed automatically. If you change the redirect URI, change it on your WHOOP app as well.
 

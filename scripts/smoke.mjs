@@ -12,7 +12,7 @@ const home = mkdtempSync(join(tmpdir(), "strapline-smoke-"));
 const transport = new StdioClientTransport({
   command: process.execPath,
   args: [join(root, "dist", "cli.js"), "serve"],
-  env: { ...process.env, STRAPLINE_HOME: home },
+  env: { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("STRAPLINE_"))), STRAPLINE_HOME: home },
 });
 const client = new Client({ name: "strapline-smoke", version: "1.0.0" });
 await client.connect(transport);

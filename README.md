@@ -11,11 +11,21 @@ Claude:  [calls get_sleep_range and get_recovery_range] You averaged 7h 02m of s
 
 ## What you get
 
+- Two ways to run: locally over stdio for Claude Desktop and Claude Code, or as a hosted **remote connector** over HTTPS for apps that can only add a URL.
 - 9 read-only tools: profile, body measurements, recovery, sleep, strain, workouts and a one-call daily summary (see [docs/tools.md](docs/tools.md)).
 - Sign-in with WHOOP's OAuth 2.0 flow. Tokens refresh themselves and live in `~/.strapline/` with owner-only permissions.
 - A `strapline doctor` command that tells you exactly what is wrong when something breaks.
 - Ready-made Claude skills for a weekly recovery review, sleep coaching, training load checks and a daily check-in (see [skills/](skills)).
 - Plain-English prompts to try in [USER_GUIDE.md](USER_GUIDE.md).
+
+## Which mode do I need?
+
+| Your AI app | Mode | Where it runs | Read |
+| --- | --- | --- | --- |
+| Claude Desktop (Mac) or Claude Code | **Local (stdio)** | Your computer. Tokens in `~/.strapline/`. | This README, [docs/setup.md](docs/setup.md) |
+| An app on a cloud VM that can only add a connector **by URL** (Claude Duet, claude.ai-style custom connectors) | **Remote (HTTP)** | An always-on server you control (Fly.io, Railway, Docker, or a Mac behind a Cloudflare Tunnel). Tokens in its data directory. | [docs/remote.md](docs/remote.md) |
+
+Not sure? If your app can launch a program on your own computer and open a browser there, use local mode. If it says things like "Add custom connector" and only asks for a URL, use remote mode. Both modes use the same tools and the same WHOOP developer app (only the redirect URL differs). Remote mode means a server you run holds your WHOOP tokens; see [docs/privacy.md](docs/privacy.md).
 
 ## Requirements
 
@@ -83,6 +93,8 @@ Details in [docs/setup.md](docs/setup.md#skills).
 | `strapline auth` | Sign in to WHOOP in the browser and save tokens |
 | `strapline doctor` | Check config, tokens, scopes, API reachability and the Claude Desktop entry |
 | `strapline serve` | Run the MCP server on stdio (Claude Desktop does this for you) |
+| `strapline serve --http` | Run the hosted remote server (see [docs/remote.md](docs/remote.md)) |
+| `strapline remote-info` | Show the connector URL, admin secret and redirect URI of a hosted server |
 | `strapline claude-config add/remove/show` | Manage the Claude Desktop entry (always backs up first) |
 | `strapline logout` | Delete saved tokens from this computer |
 | `strapline revoke` | Ask WHOOP to revoke access, then delete saved tokens |
@@ -91,7 +103,8 @@ The installer does not put `strapline` on your PATH; run commands as `node dist/
 
 ## Docs
 
-- [docs/setup.md](docs/setup.md): detailed setup, manual steps, troubleshooting
+- [docs/setup.md](docs/setup.md): detailed local setup, manual steps, troubleshooting
+- [docs/remote.md](docs/remote.md): hosted/remote mode for URL-only connectors (Fly.io, Railway, Docker, Cloudflare Tunnel)
 - [docs/tools.md](docs/tools.md): every tool, its parameters and example output
 - [docs/privacy.md](docs/privacy.md): where your data goes and how to revoke access
 - [docs/faq.md](docs/faq.md): common questions

@@ -1,0 +1,16 @@
+node_modules
+dist
+.git
+.github
+*.log
+.env
+.env.*
+tokens.json
+config.json
+server-secrets.json
+.strapline
+docs
+skills
+test
+*.tar.gz
+*.bundle

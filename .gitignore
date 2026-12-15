@@ -10,3 +10,4 @@ tokens.json
 config.json
 .strapline/
 coverage/
+server-secrets.json
