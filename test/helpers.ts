@@ -90,6 +90,7 @@ export const cycleRaw = (over: Record<string, unknown> = {}) => ({
   timezone_offset: "-08:00",
   score_state: "SCORED",
   score: { strain: 12.46, kilojoule: 9000, average_heart_rate: 66, max_heart_rate: 158 },
+  step_count: 8432,
   ...over,
 });
 

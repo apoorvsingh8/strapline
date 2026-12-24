@@ -52,6 +52,8 @@ export interface RawCycle {
   timezone_offset?: string;
   score_state: string;
   score?: { strain: number; kilojoule: number; average_heart_rate: number; max_heart_rate: number };
+  /** Null when WHOOP has no step data for the cycle. */
+  step_count?: number | null;
 }
 export interface RawWorkout {
   id: string;
@@ -184,6 +186,7 @@ export function shapeCycle(c: RawCycle, tz: string) {
     calories_kcal: s ? Math.round(s.kilojoule / KJ_PER_KCAL) : null,
     average_heart_rate_bpm: s?.average_heart_rate ?? null,
     max_heart_rate_bpm: s?.max_heart_rate ?? null,
+    step_count: c.step_count ?? null,
   };
 }
 

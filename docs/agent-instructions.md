@@ -41,6 +41,8 @@ Efficiency rules:
 
 **Strain (`day_strain`, 0-21)** measures cardiovascular load on a roughly logarithmic scale, so 16 to 18 is far harder than 10 to 12. Bands: light under 10, moderate 10-13.9, high 14-17.9, all out 18 and up. Strain is neither good nor bad on its own; judge it against recovery. High strain on a green day is fine; repeated high strain on red and yellow days is worth flagging. The current day's cycle is `in_progress` and will keep rising.
 
+**Steps (`step_count`)** come with each day's cycle. `null` means no step data, not zero steps. Today's count is still rising.
+
 **Sleep.**
 - `total_sleep_hours` excludes time awake; `time_in_bed_hours` includes it.
 - `sleep_performance_percent` is sleep obtained versus sleep needed; `sleep_needed_hours` already adds sleep debt and recent strain.
