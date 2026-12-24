@@ -61,7 +61,7 @@ WHOOP's default is 100 requests per minute and 10,000 per day per app. A normal 
 Local mode: `~/.strapline/tokens.json`, mode 600. Remote mode: `tokens.json` in the server's data directory (`STRAPLINE_DATA_DIR`, `/data` in Docker). See [privacy.md](privacy.md).
 
 **How do I update?**
-Replace the folder with the newer version (keep `~/.strapline`, it holds your sign-in), then run `./install.sh` again.
+For a Git clone, `git pull` then `./install.sh`. Your settings and sign-in are kept. Zip downloads and hosted servers are covered in [Updating](../README.md#updating).
 
 **How do I remove it?**
 See "Removing everything" in [privacy.md](privacy.md).

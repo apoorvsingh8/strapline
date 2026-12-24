@@ -76,6 +76,39 @@ Every person uses their own app. Your credentials never leave your computer, and
 
 WHOOP changes its dashboard now and then, so labels may differ slightly. The two things that matter are the exact redirect URL and the scopes. Official reference: <https://developer.whoop.com/docs/developing/oauth>.
 
+## Updating
+
+Check the [releases page](https://github.com/apoorvsingh8/strapline/releases) for what changed, and `node dist/cli.js version` for what you have. To hear about new releases, choose **Watch**, **Custom**, **Releases** on GitHub.
+
+0.3.0 and later need Node.js 22.12 or newer. Check with `node -v` before updating.
+
+**Local install, cloned with Git.** In the Strapline folder:
+
+```bash
+git pull
+```
+
+```bash
+./install.sh
+```
+
+**Local install, downloaded as a zip.** Download the source from the latest release, replace your Strapline folder with it, then run `./install.sh` in the new folder.
+
+The installer rebuilds, points Claude Desktop at the folder you run it in and runs a health check. It keeps your settings and sign-in, which live in `~/.strapline/`. Then quit Claude Desktop (**Cmd+Q**) and reopen it. In Claude Code, start a new session. Without the macOS installer, run `npm install` and `npm run build` instead.
+
+**Skills** are copied into Claude, so update them too: see [Skills](#skills) and upload or copy them again.
+
+**Hosted server.** Get the new code first (`git pull`, or sync your fork), then:
+
+| Host | Then |
+| --- | --- |
+| Fly.io | `fly deploy --ha=false`. If `git pull` stops because you edited `fly.toml`, run `git stash`, pull, then `git stash pop`. |
+| Railway | Railway redeploys when your fork changes. If it does not, choose **Redeploy**. |
+| Docker | `docker build -t strapline .`, then `docker rm -f strapline` and run your `docker run` command again with the same `/data` volume. |
+| Mac or PC with a tunnel | `npm install && npm run build`, then restart the Strapline service (on a Mac: `launchctl kickstart -k gui/$(id -u)/com.strapline.server`). |
+
+Your sign-in stays in the data directory, so you do not need to sign in again.
+
 ## Skills
 
 Skills teach Claude *how* to use the tools well (what a good weekly review looks like, how to talk about HRV without overclaiming). The folders in [skills/](skills) are standard Claude Agent Skills.
