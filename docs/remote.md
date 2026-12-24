@@ -116,7 +116,7 @@ Fly.io's pricing page (checked while writing) lists a personal-organization **Fr
 9. Link WHOOP: open `https://strapline-ada.fly.dev/auth/start` in a browser, enter the admin secret, log in to WHOOP and press **Allow**. The page says "Strapline is connected".
 10. Add the connector in your AI app (see [Adding it to Claude Duet](#adding-it-to-claude-duet)) with URL `https://strapline-ada.fly.dev/mcp/<the-first-secret>`.
 
-Useful later: `fly logs`, `fly status`, `fly deploy --ha=false` to update, `fly secrets set STRAPLINE_MCP_TOKEN=new-value` to rotate the connector token.
+Useful later: `fly logs`, `fly status`, `fly deploy --ha=false` to update (other hosts: [Updating](../README.md#updating)), `fly secrets set STRAPLINE_MCP_TOKEN=new-value` to rotate the connector token.
 
 Notes: the volume is the only copy of your WHOOP sign-in (Fly keeps daily snapshots, but if it is lost just visit `/auth/start` again; nothing else is stored). Keep a single Machine. The first request after a restart can take a few seconds.
 
