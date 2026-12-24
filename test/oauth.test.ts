@@ -61,6 +61,20 @@ describe("oauth", () => {
     }
   });
 
+  it("escapes the error text WHOOP (or anyone) puts in the redirect URL", async () => {
+    const port = 20000 + Math.floor(Math.random() * 20000);
+    const l = await listenForCallback("http://localhost:" + port + "/callback", "state-123456");
+    try {
+      const res = await fetch("http://127.0.0.1:" + port + "/callback?error=x&error_description=" + encodeURIComponent("<script>alert(1)</script>"));
+      const html = await res.text();
+      expect(html).not.toContain("<script>");
+      expect(html).toContain("&lt;script&gt;");
+      await expect(l.result).rejects.toThrow(/sign-in failed/);
+    } finally {
+      l.close();
+    }
+  });
+
   it("rejects non-localhost redirect URIs", () => {
     expect(() => listenForCallback("https://example.com/cb", "s")).toThrow(/localhost/);
   });

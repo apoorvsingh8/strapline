@@ -4,6 +4,7 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import { WhoopClient } from "./client.js";
 import { loadConfig, resolveTimezone } from "./config.js";
 import { errorMessage, NotConfiguredError } from "./errors.js";
+import { escapeHtml } from "./html.js";
 import { buildAuthorizeUrl, exchangeCode, newState, type FetchLike } from "./oauth.js";
 import type { RawProfile } from "./normalize.js";
 import { createServer as createMcpServer } from "./server.js";
@@ -53,10 +54,6 @@ export function normalizeBaseUrl(raw: string): string {
   }
   if (u.pathname !== "/" || u.search || u.hash) throw new Error("PUBLIC_BASE_URL must be an origin only, with no path (got " + raw + ").");
   return u.origin;
-}
-
-function escapeHtml(s: string): string {
-  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 }
 
 function readBody(req: IncomingMessage, limit: number): Promise<string> {

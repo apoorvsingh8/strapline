@@ -29,6 +29,7 @@ src/
   cli.ts           command dispatcher: setup, auth, doctor, serve [--http], remote-info, claude-config, logout, revoke
   http.ts          hosted mode: node:http router with /healthz, /mcp[/<token>], /auth/start, /auth/callback
   security.ts      constant-time compare, FailureLimiter (bad-secret rate limit), server secret generation/storage
+  html.ts          HTML escaping for the sign-in pages
   server.ts        builds the McpServer, registers every ToolDef, converts errors to tool errors
   tools.ts         the tool registry (name, description, zod input shape, handler)
   client.ts        WhoopClient: bearer auth, refresh, 401 retry, 429 handling, pagination (collect)

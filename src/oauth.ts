@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import type { StraplineConfig } from "./config.js";
 import type { TokenSet } from "./tokens.js";
 import { AuthRequiredError, StraplineError } from "./errors.js";
+import { escapeHtml } from "./html.js";
 
 export const AUTH_URL = "https://api.prod.whoop.com/oauth/oauth2/auth";
 export const TOKEN_URL = "https://api.prod.whoop.com/oauth/oauth2/token";
@@ -147,7 +148,7 @@ export function listenForCallback(redirectUri: string, expectedState: string, ti
       "<!doctype html><meta charset=utf-8><title>Strapline</title><body style=\"font-family:system-ui;max-width:32rem;margin:4rem auto;line-height:1.5\"><h2>" + title + "</h2><p>" + body + "</p>";
     const err = url.searchParams.get("error");
     if (err) {
-      res.writeHead(400, { "content-type": "text/html" }).end(page("Sign-in was not completed", url.searchParams.get("error_description") ?? err));
+      res.writeHead(400, { "content-type": "text/html" }).end(page("Sign-in was not completed", escapeHtml(url.searchParams.get("error_description") ?? err)));
       fail(new StraplineError("auth_denied", "WHOOP sign-in failed: " + (url.searchParams.get("error_description") ?? err)));
       return;
     }
