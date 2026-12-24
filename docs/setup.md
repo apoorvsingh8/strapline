@@ -6,7 +6,7 @@ This is the detailed version of the README quickstart, including manual steps an
 
 ## 1. Prerequisites
 
-- macOS (Linux works with the manual steps below), Node.js 20+, npm
+- macOS (Linux works with the manual steps below), Node.js 22.12+, npm
 - A WHOOP account
 - Claude Desktop (or any MCP client that can launch a stdio server)
 

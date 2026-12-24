@@ -27,9 +27,9 @@ if [ "$(uname -s)" != "Darwin" ]; then
 fi
 
 say "Checking Node.js"
-command -v node >/dev/null 2>&1 || fail "Node.js is not installed. Install Node 20 or newer (for example: brew install node) and re-run."
-NODE_MAJOR="$(node -p 'process.versions.node.split(".")[0]')"
-[ "$NODE_MAJOR" -ge 20 ] || fail "Node $(node -v) is too old. Strapline needs Node 20 or newer (brew install node)."
+command -v node >/dev/null 2>&1 || fail "Node.js is not installed. Install Node 22.12 or newer (for example: brew install node) and re-run."
+node -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(a > 22 || (a === 22 && b >= 12) ? 0 : 1)' \
+  || fail "Node $(node -v) is too old. Strapline needs Node 22.12 or newer (brew install node)."
 command -v npm >/dev/null 2>&1 || fail "npm was not found next to node."
 echo "Node $(node -v), npm $(npm -v)"
 

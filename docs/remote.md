@@ -138,7 +138,7 @@ On Railway, rate limiting may treat all visitors as one client because the clien
 
 Good if you already have a computer that is always on and a domain on Cloudflare. A **named tunnel** gives a stable URL (a quick tunnel from `cloudflared tunnel --url` changes every time, so do not use it). You need a domain whose nameservers are on Cloudflare (Cloudflare's own prerequisite; a domain costs about $10 a year).
 
-1. Install Strapline on that computer: Node 20+, then in the repo run `npm install && npm run build`. You do not need `strapline setup` or `auth`.
+1. Install Strapline on that computer: Node 22.12+, then in the repo run `npm install && npm run build`. You do not need `strapline setup` or `auth`.
 2. Choose the hostname, for example `strapline.example.com`, so `PUBLIC_BASE_URL` is `https://strapline.example.com`. Create your WHOOP developer app with redirect URL `https://strapline.example.com/auth/callback`.
 3. Create the tunnel (commands from Cloudflare's "Create a locally-managed tunnel" guide):
    ```bash

@@ -4,7 +4,7 @@ Instructions for coding agents (and humans) working on the Strapline repository.
 
 ## What this project is
 
-Strapline is an MCP server that runs in two modes, **local stdio** (Claude Desktop / Claude Code) and **hosted Streamable HTTP** (apps that can only add a connector by URL), and exposes a user's own WHOOP data to Claude Desktop through WHOOP's official developer API v2. TypeScript, Node 20+, ESM. Runtime dependencies are deliberately minimal: `@modelcontextprotocol/sdk` and `zod`. Everything else (OAuth, HTTP, CLI prompts, browser opening) is hand-written on Node built-ins. It is not affiliated with WHOOP.
+Strapline is an MCP server that runs in two modes, **local stdio** (Claude Desktop / Claude Code) and **hosted Streamable HTTP** (apps that can only add a connector by URL), and exposes a user's own WHOOP data to Claude Desktop through WHOOP's official developer API v2. TypeScript, Node 22.12+, ESM. Runtime dependencies are deliberately minimal: `@modelcontextprotocol/sdk` and `zod`. Everything else (OAuth, HTTP, CLI prompts, browser opening) is hand-written on Node built-ins. It is not affiliated with WHOOP.
 
 ## Commands
 
