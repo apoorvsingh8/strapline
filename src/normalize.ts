@@ -1,4 +1,4 @@
-import { formatInZone, formatWithOffset, localDate } from "./time.js";
+import { formatWithOffset, localDate } from "./time.js";
 
 // ---- Raw WHOOP v2 shapes (only the fields Strapline reads) ----
 export interface RawRecovery {
@@ -96,11 +96,19 @@ export function strainBand(strain: number): "light" | "moderate" | "high" | "all
   return strain < 10 ? "light" : strain < 14 ? "moderate" : strain < 18 ? "high" : "all_out";
 }
 
-export function shapeRecovery(r: RawRecovery, tz: string) {
+/** The sleep a recovery was scored from, as far as dating it needs. */
+export type RecoverySleep = Pick<RawSleep, "id" | "end" | "timezone_offset">;
+
+/** A recovery shares its sleep's wake-up date. Without the sleep, fall back to when WHOOP created it. */
+export function recoveryDay(r: Pick<RawRecovery, "created_at">, tz: string, sleep?: RecoverySleep): string {
+  return sleep ? sleepDay(sleep, tz) : localDate(r.created_at, tz);
+}
+
+export function shapeRecovery(r: RawRecovery, tz: string, sleep?: RecoverySleep) {
   const s = r.score;
   return {
-    date: localDate(r.created_at, tz),
-    recorded_at: formatInZone(r.created_at, tz),
+    date: recoveryDay(r, tz, sleep),
+    recorded_at: formatWithOffset(r.created_at, sleep?.timezone_offset, tz),
     cycle_id: r.cycle_id,
     sleep_id: r.sleep_id,
     score_state: r.score_state,
@@ -179,11 +187,16 @@ export function shapeCycle(c: RawCycle, tz: string) {
   };
 }
 
+/** A workout belongs to the local date on which it started. */
+export function workoutDay(w: Pick<RawWorkout, "start" | "timezone_offset">, tz: string): string {
+  return formatWithOffset(w.start, w.timezone_offset, tz).slice(0, 10);
+}
+
 export function shapeWorkout(w: RawWorkout, tz: string) {
   const s = w.score;
   const z = s?.zone_durations;
   return {
-    date: formatWithOffset(w.start, w.timezone_offset, tz).slice(0, 10),
+    date: workoutDay(w, tz),
     id: w.id,
     sport: w.sport_name ?? "unknown",
     start: formatWithOffset(w.start, w.timezone_offset, tz),

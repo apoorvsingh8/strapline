@@ -1,11 +1,11 @@
 import { z } from "zod";
 import type { WhoopClient } from "./client.js";
 import {
-  shapeBody, shapeCycle, shapeProfile, shapeRecovery, shapeSleep, shapeWorkout, sleepDay, cycleDay,
+  shapeBody, shapeCycle, shapeProfile, shapeRecovery, shapeSleep, shapeWorkout, sleepDay, cycleDay, recoveryDay, workoutDay,
   type RawBody, type RawCycle, type RawProfile, type RawRecovery, type RawSleep, type RawWorkout,
 } from "./normalize.js";
 import { addDays, dayStart, localDate, resolveRange, isValidDateString } from "./time.js";
-import { InputError } from "./errors.js";
+import { InputError, MissingScopeError } from "./errors.js";
 
 export interface ToolContext {
   client: WhoopClient;
@@ -23,6 +23,13 @@ export interface ToolDef {
 }
 
 const HOUR = 3_600_000;
+/**
+ * How far a range query reaches past the requested local days. A record is dated in the offset it was
+ * recorded in, which can be 26 hours from the user's zone, and a sleep starts before the day it ends on.
+ */
+const PAD = 48 * HOUR;
+/** Sleeps fetched to date recoveries: the longest range, with room for naps. */
+const MAX_DATING_SLEEPS = 500;
 const DEFAULT_MAX = 100;
 
 const dateArg = (what: string) =>
@@ -55,6 +62,16 @@ function wrap<T>(key: string, range: { startDate: string; endDate: string }, tz:
   };
 }
 
+/** Recoveries carry no time zone, so their sleeps date them. A sign-in without read:sleep gets none. */
+async function withoutSleepScope<T>(lookup: () => Promise<T>): Promise<T | undefined> {
+  try {
+    return await lookup();
+  } catch (err) {
+    if (err instanceof MissingScopeError) return undefined;
+    throw err;
+  }
+}
+
 export const tools: ToolDef[] = [
   {
     name: "get_profile",
@@ -84,7 +101,11 @@ export const tools: ToolDef[] = [
     inputSchema: {},
     async handler(_a, { client, timezone }) {
       const { records } = await client.collect<RawRecovery>("/v2/recovery", { scope: SCOPE.recovery, maxRecords: 1 });
-      return records.length ? shapeRecovery(records[0], timezone) : { message: "WHOOP has no recovery records for this account yet." };
+      if (!records.length) return { message: "WHOOP has no recovery records for this account yet." };
+      const sleep = await withoutSleepScope(() =>
+        client.get<RawSleep>("/v2/activity/sleep/" + records[0].sleep_id, { scope: SCOPE.sleep, allowNotFound: true }),
+      );
+      return shapeRecovery(records[0], timezone, sleep ?? undefined);
     },
   },
   {
@@ -95,13 +116,19 @@ export const tools: ToolDef[] = [
     inputSchema: rangeShape,
     async handler(args, { client, timezone, now }) {
       const range = resolveRange(args, timezone, now());
+      const window = { start: range.startMs - PAD, end: range.endMs + PAD };
+      const found = await withoutSleepScope(() =>
+        client.collect<RawSleep>("/v2/activity/sleep", { scope: SCOPE.sleep, ...window, maxRecords: MAX_DATING_SLEEPS }),
+      );
+      const sleeps = new Map((found?.records ?? []).map((s) => [s.id, s]));
+      const inRange = (day: string) => day >= range.startDate && day <= range.endDate;
       const { records, truncated } = await client.collect<RawRecovery>("/v2/recovery", {
         scope: SCOPE.recovery,
-        start: range.startMs - 12 * HOUR,
-        end: range.endMs,
+        ...window,
         maxRecords: args.max_records ?? DEFAULT_MAX,
+        keep: (r) => inRange(recoveryDay(r, timezone, sleeps.get(r.sleep_id))),
       });
-      const rows = records.map((r) => shapeRecovery(r, timezone)).filter((r) => r.date >= range.startDate && r.date <= range.endDate);
+      const rows = records.map((r) => shapeRecovery(r, timezone, sleeps.get(r.sleep_id)));
       return wrap("recoveries", range, timezone, rows, truncated);
     },
   },
@@ -127,13 +154,12 @@ export const tools: ToolDef[] = [
       const range = resolveRange(args, timezone, now());
       const { records, truncated } = await client.collect<RawSleep>("/v2/activity/sleep", {
         scope: SCOPE.sleep,
-        start: range.startMs - 12 * HOUR,
-        end: range.endMs + 12 * HOUR,
+        start: range.startMs - PAD,
+        end: range.endMs + PAD,
         maxRecords: args.max_records ?? DEFAULT_MAX,
+        keep: (s) => sleepDay(s, timezone) >= range.startDate && sleepDay(s, timezone) <= range.endDate,
       });
-      const rows = records
-        .filter((s) => sleepDay(s, timezone) >= range.startDate && sleepDay(s, timezone) <= range.endDate)
-        .map((s) => shapeSleep(s, timezone));
+      const rows = records.map((s) => shapeSleep(s, timezone));
       return wrap("sleeps", range, timezone, rows, truncated);
     },
   },
@@ -147,13 +173,12 @@ export const tools: ToolDef[] = [
       const range = resolveRange(args, timezone, now());
       const { records, truncated } = await client.collect<RawCycle>("/v2/cycle", {
         scope: SCOPE.cycles,
-        start: range.startMs - 12 * HOUR,
-        end: range.endMs + 12 * HOUR,
+        start: range.startMs - PAD,
+        end: range.endMs + PAD,
         maxRecords: args.max_records ?? DEFAULT_MAX,
+        keep: (c) => cycleDay(c, timezone) >= range.startDate && cycleDay(c, timezone) <= range.endDate,
       });
-      const rows = records
-        .filter((c) => cycleDay(c, timezone) >= range.startDate && cycleDay(c, timezone) <= range.endDate)
-        .map((c) => shapeCycle(c, timezone));
+      const rows = records.map((c) => shapeCycle(c, timezone));
       return wrap("cycles", range, timezone, rows, truncated);
     },
   },
@@ -167,9 +192,10 @@ export const tools: ToolDef[] = [
       const range = resolveRange(args, timezone, now());
       const { records, truncated } = await client.collect<RawWorkout>("/v2/activity/workout", {
         scope: SCOPE.workout,
-        start: range.startMs,
-        end: range.endMs,
+        start: range.startMs - PAD,
+        end: range.endMs + PAD,
         maxRecords: args.max_records ?? DEFAULT_MAX,
+        keep: (w) => workoutDay(w, timezone) >= range.startDate && workoutDay(w, timezone) <= range.endDate,
       });
       return wrap("workouts", range, timezone, records.map((w) => shapeWorkout(w, timezone)), truncated);
     },
@@ -223,7 +249,7 @@ export const tools: ToolDef[] = [
         date,
         timezone,
         found: true,
-        recovery: recovery ? shapeRecovery(recovery, timezone) : null,
+        recovery: recovery ? shapeRecovery(recovery, timezone, main) : null,
         sleep: shapeSleep(main, timezone),
         naps: todays.filter((s) => s.nap).map((s) => shapeSleep(s, timezone)),
         strain: cycle ? shapeCycle(cycle, timezone) : null,

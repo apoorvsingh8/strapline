@@ -44,6 +44,8 @@ Height, weight and max heart rate as stored in WHOOP. Params: none. Scope: `read
 
 The most recent recovery. Params: none. Scope: `read:recovery`.
 
+A recovery is dated like the sleep it was scored from, so it joins with sleep by `date`. That lookup uses `read:sleep`; without it, the date is when WHOOP created the recovery, in your time zone.
+
 ```json
 {
   "date": "2026-12-13",
@@ -183,4 +185,4 @@ Strapline waits and retries once by itself when WHOOP asks for a pause of five s
 
 ## WHOOP endpoints used
 
-All under `https://api.prod.whoop.com/developer` (API v2): `/v2/user/profile/basic`, `/v2/user/measurement/body`, `/v2/recovery`, `/v2/cycle/{id}/recovery`, `/v2/activity/sleep`, `/v2/cycle`, `/v2/cycle/{id}`, `/v2/activity/workout`. The `revoke` command calls `DELETE /v2/user/access`. Reference: <https://developer.whoop.com/api>.
+All under `https://api.prod.whoop.com/developer` (API v2): `/v2/user/profile/basic`, `/v2/user/measurement/body`, `/v2/recovery`, `/v2/cycle/{id}/recovery`, `/v2/activity/sleep`, `/v2/activity/sleep/{id}`, `/v2/cycle`, `/v2/cycle/{id}`, `/v2/activity/workout`. The `revoke` command calls `DELETE /v2/user/access`. Reference: <https://developer.whoop.com/api>.
