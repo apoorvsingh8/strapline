@@ -1,6 +1,7 @@
 import type { StraplineConfig } from "./config.js";
 import { loadTokens, saveTokens, isExpired, hasScope, type TokenSet } from "./tokens.js";
 import { refreshTokens, type FetchLike } from "./oauth.js";
+import { tokensPath } from "./paths.js";
 import { ApiError, AuthRequiredError, MissingScopeError, RateLimitError, StraplineError } from "./errors.js";
 
 export const API_BASE = "https://api.prod.whoop.com/developer";
@@ -27,13 +28,18 @@ export interface CollectionResult<T> {
 
 type Query = Record<string, string | number | undefined>;
 
+/**
+ * Refreshes in flight, keyed by token file. Module level on purpose: every tool call builds its own
+ * WhoopClient, and WHOOP accepts each refresh token only once.
+ */
+const inFlight = new Map<string, Promise<TokenSet>>();
+
 export class WhoopClient {
   private readonly cfg: StraplineConfig;
   private readonly fetchImpl: FetchLike;
   private readonly env: NodeJS.ProcessEnv;
   private readonly now: () => number;
   private readonly sleep: (ms: number) => Promise<void>;
-  private refreshing: Promise<TokenSet> | null = null;
 
   constructor(opts: ClientOptions) {
     this.cfg = opts.config;
@@ -49,20 +55,28 @@ export class WhoopClient {
     if (!tokens) throw new AuthRequiredError();
     if (scope && !hasScope(tokens, scope)) throw new MissingScopeError(scope);
     if (!isExpired(tokens, 60_000, this.now())) return tokens.accessToken;
-    return (await this.refresh(tokens)).accessToken;
+    return (await this.refresh(tokens.accessToken)).accessToken;
   }
 
-  private refresh(previous: TokenSet): Promise<TokenSet> {
-    if (!this.refreshing) {
-      this.refreshing = (async () => {
-        const fresh = await refreshTokens(this.cfg, previous, this.fetchImpl, this.now());
+  /**
+   * Replaces `stale`, an access token that expired or was rejected. All callers share one refresh, and
+   * a caller that arrives after it finished gets the saved result instead of spending another token.
+   */
+  private refresh(stale: string): Promise<TokenSet> {
+    const key = tokensPath(this.env);
+    let pending = inFlight.get(key);
+    if (!pending) {
+      pending = (async () => {
+        const current = await loadTokens(this.env);
+        if (!current) throw new AuthRequiredError();
+        if (current.accessToken !== stale && !isExpired(current, 60_000, this.now())) return current;
+        const fresh = await refreshTokens(this.cfg, current, this.fetchImpl, this.now());
         await saveTokens(fresh, this.env);
         return fresh;
-      })().finally(() => {
-        this.refreshing = null;
-      });
+      })().finally(() => inFlight.delete(key));
+      inFlight.set(key, pending);
     }
-    return this.refreshing;
+    return pending;
   }
 
   /** GET a path under /v2. Resolves to null on 404 when allowNotFound is set. */
@@ -84,9 +98,7 @@ export class WhoopClient {
 
       if (res.status === 401 && !retriedAuth) {
         retriedAuth = true;
-        const tokens = await loadTokens(this.env);
-        if (!tokens) throw new AuthRequiredError();
-        token = (await this.refresh(tokens)).accessToken;
+        token = (await this.refresh(token)).accessToken;
         continue;
       }
       if (res.status === 401) throw new AuthRequiredError("WHOOP rejected the access token");
