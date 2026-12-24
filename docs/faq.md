@@ -16,7 +16,7 @@ WHOOP issues API credentials per app. Using your own means your data goes only t
 Please don't. The secret is a credential tied to the app's owner, so sharing it means sharing access you can't easily take back. It takes a few minutes for each person to make their own app.
 
 **Does it work with Windows or Linux?**
-The installer targets macOS and Claude Desktop's macOS config path. The server itself is plain Node and works anywhere Node 20 runs; use the manual steps in [setup.md](setup.md) and point your MCP client at `node dist/cli.js serve`.
+The installer targets macOS and Claude Desktop's macOS config path. The server itself is plain Node and works anywhere Node 22.12 or newer runs; use the manual steps in [setup.md](setup.md) and point your MCP client at `node dist/cli.js serve`.
 
 **My AI app runs on a cloud VM (for example Claude Duet) and can only add a connector by URL. Can I use Strapline?**
 Yes, with remote mode: run `strapline serve --http` on an always-on server (Fly.io, Railway, Docker, or a Mac behind a Cloudflare Tunnel) and add `https://your-host/mcp/<token>` as a custom connector. See [remote.md](remote.md).

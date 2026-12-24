@@ -30,13 +30,13 @@ Not sure? If your app can launch a program on your own computer and open a brows
 ## Requirements
 
 - A Mac (the installer targets macOS; Linux works by following [docs/setup.md](docs/setup.md))
-- Node.js 20 or newer (`brew install node`)
+- Node.js 22.12 or newer (`brew install node`)
 - A WHOOP membership and the WHOOP app
 - Claude Desktop
 
 ## Quickstart
 
-1. Install Node 20+ if you do not have it: `brew install node`
+1. Install Node 22.12+ if you do not have it: `brew install node`
 2. Create your own WHOOP developer app (about 3 minutes, walkthrough below). Keep the **Client ID** and **Client Secret** handy.
 3. Get this folder onto your Mac and open Terminal in it: `cd strapline`
 4. Run the installer: `./install.sh`

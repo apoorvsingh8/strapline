@@ -18,8 +18,9 @@ export async function runDoctor(env: NodeJS.ProcessEnv = process.env, fetchImpl:
   const checks: Check[] = [];
   const add = (name: string, status: Check["status"], detail: string) => checks.push({ name, status, detail });
 
-  const major = Number(process.versions.node.split(".")[0]);
-  add("Node.js", major >= 20 ? "ok" : "fail", "v" + process.versions.node + (major >= 20 ? "" : " (need 20 or newer)"));
+  const [major = 0, minor = 0] = process.versions.node.split(".").map(Number);
+  const nodeOk = major > 22 || (major === 22 && minor >= 12);
+  add("Node.js", nodeOk ? "ok" : "fail", "v" + process.versions.node + (nodeOk ? "" : " (need 22.12 or newer)"));
 
   // Config
   const stored = await readStoredConfig(env).catch(() => ({}) as Awaited<ReturnType<typeof readStoredConfig>>);
