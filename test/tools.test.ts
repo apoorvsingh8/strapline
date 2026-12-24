@@ -94,12 +94,13 @@ describe("tools", () => {
   it("get_strain_range labels cycles by wake-up day and flags the one in progress", async () => {
     const { run } = await ctx({
       "/developer/v2/cycle": () =>
-        json({ records: [cycleRaw({ id: 501, start: "2026-12-14T07:30:00.000Z", end: null, score: { strain: 4.2, kilojoule: 4184, average_heart_rate: 60, max_heart_rate: 100 } }), cycleRaw()], next_token: null }),
+        json({ records: [cycleRaw({ id: 501, start: "2026-12-14T07:30:00.000Z", end: null, step_count: null, score: { strain: 4.2, kilojoule: 4184, average_heart_rate: 60, max_heart_rate: 100 } }), cycleRaw()], next_token: null }),
     });
     const out = await run("get_strain_range", { start_date: "2026-12-13", end_date: "2026-12-14" });
     expect(out.cycles).toHaveLength(2);
     expect(out.cycles[0]).toMatchObject({ date: "2026-12-14", in_progress: true, day_strain: 4.2, strain_band: "light", calories_kcal: 1000 });
     expect(out.cycles[1]).toMatchObject({ date: "2026-12-13", day_strain: 12.5, strain_band: "moderate", in_progress: false });
+    expect(out.cycles.map((c: any) => c.step_count)).toEqual([null, 8432]);
   });
 
   it("get_workouts_range returns durations, zones and calories", async () => {

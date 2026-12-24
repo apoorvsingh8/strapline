@@ -117,11 +117,12 @@ Physiological cycles with the day's strain. Range params above. Scope: `read:cyc
   "strain_band": "light",
   "calories_kcal": 1000,
   "average_heart_rate_bpm": 60,
-  "max_heart_rate_bpm": 100
+  "max_heart_rate_bpm": 100,
+  "step_count": 2150
 }
 ```
 
-Strain is on WHOOP's 0-21 scale. `strain_band`: `light` (<10), `moderate` (10-13.9), `high` (14-17.9), `all_out` (18+). A cycle starts at sleep onset and ends at the next one, so `date` is the day you woke up into. The latest cycle can be `in_progress` and its numbers will keep growing.
+`step_count` is `null` when WHOOP has no step data for the cycle. Strain is on WHOOP's 0-21 scale. `strain_band`: `light` (<10), `moderate` (10-13.9), `high` (14-17.9), `all_out` (18+). A cycle starts at sleep onset and ends at the next one, so `date` is the day you woke up into. The latest cycle can be `in_progress` and its numbers will keep growing.
 
 ## get_workouts_range
 

@@ -167,7 +167,7 @@ export const tools: ToolDef[] = [
     name: "get_strain_range",
     title: "Daily strain (physiological cycles)",
     description:
-      "Get WHOOP physiological cycles, which carry the day's strain (0-21 scale: under 10 light, 10-13 moderate, 14-17 high, 18+ all out), calories, and average and max heart rate. A cycle starts when the member falls asleep and runs until the next sleep, so each cycle is dated by the day they woke up. The newest cycle may be in progress (in_progress true) and its strain will still grow.",
+      "Get WHOOP physiological cycles, which carry the day's strain (0-21 scale: under 10 light, 10-13 moderate, 14-17 high, 18+ all out), calories, average and max heart rate, and step count (null when WHOOP has no step data). A cycle starts when the member falls asleep and runs until the next sleep, so each cycle is dated by the day they woke up. The newest cycle may be in progress (in_progress true) and its strain will still grow.",
     inputSchema: rangeShape,
     async handler(args, { client, timezone, now }) {
       const range = resolveRange(args, timezone, now());
