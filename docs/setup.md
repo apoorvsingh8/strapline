@@ -66,7 +66,7 @@ Tokens are saved to `~/.strapline/tokens.json` (mode 600) and refreshed automati
 
 ### Time zones
 
-Dates you pass to tools (`YYYY-MM-DD`) and days in the output are in your local time. Each sleep, cycle and workout is shown in the UTC offset WHOOP recorded for it, so a record from a trip reads in the zone you were in. Records that have no offset use the configured time zone.
+Dates you pass to tools (`YYYY-MM-DD`) and days in the output are in your local time. Each sleep, cycle, workout and recovery (which takes its sleep's) is shown in the UTC offset WHOOP recorded for it, so a record from a trip reads in the zone you were in. Records that have no offset use the configured time zone.
 
 ## Skills
 

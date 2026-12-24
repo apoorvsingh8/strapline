@@ -51,14 +51,16 @@ describe("tools", () => {
 
   it("get_recovery_range sends a UTC window for the local days and filters by local date", async () => {
     const { run, calls } = await ctx({
+      "/developer/v2/activity/sleep": () => json({ records: [sleepRaw()], next_token: null }),
       "/developer/v2/recovery": () =>
-        json({ records: [recoveryRaw(), recoveryRaw({ created_at: "2026-11-01T15:00:00.000Z" })], next_token: null }),
+        json({ records: [recoveryRaw(), recoveryRaw({ sleep_id: "old", created_at: "2026-11-01T15:00:00.000Z" })], next_token: null }),
     });
     const out = await run("get_recovery_range", { start_date: "2026-12-12", end_date: "2026-12-14" });
     expect(out.count).toBe(1);
     expect(out.recoveries[0].date).toBe("2026-12-13");
     expect(out.range).toEqual({ start_date: "2026-12-12", end_date: "2026-12-14" });
-    expect(calls[0].url.searchParams.get("end")).toBe("2026-12-15T08:00:00.000Z");
+    const recoveries = calls.find((c) => c.url.pathname.endsWith("/recovery"))!;
+    expect(recoveries.url.searchParams.get("end")).toBe("2026-12-17T08:00:00.000Z");
   });
 
   it("get_latest_sleep prefers the main sleep over a newer nap and computes totals", async () => {
@@ -105,6 +107,62 @@ describe("tools", () => {
     const out = await run("get_workouts_range", { start_date: "2026-12-13", end_date: "2026-12-13" });
     expect(out.workouts[0]).toMatchObject({ sport: "weightlifting", duration_minutes: 60, strain: 8.2, calories_kcal: 359, date: "2026-12-13" });
     expect(out.workouts[0].heart_rate_zone_minutes.zone_5).toBe(5);
+  });
+
+  it("get_workouts_range filters by the date in the offset the workout was recorded in", async () => {
+    // 18:00Z on the 14th is already the 15th in Tokyo; 16:00Z on the 13th is already the 14th there.
+    const { run } = await ctx({
+      "/developer/v2/activity/workout": () =>
+        json({
+          records: [
+            workoutRaw({ id: "next-day", start: "2026-12-14T18:00:00.000Z", end: "2026-12-14T19:00:00.000Z", timezone_offset: "+09:00" }),
+            workoutRaw({ id: "that-day", start: "2026-12-13T16:00:00.000Z", end: "2026-12-13T17:00:00.000Z", timezone_offset: "+09:00" }),
+          ],
+          next_token: null,
+        }),
+    });
+    const out = await run("get_workouts_range", { start_date: "2026-12-14", end_date: "2026-12-14" });
+    expect(out.workouts.map((w: any) => w.id)).toEqual(["that-day"]);
+  });
+
+  it("does not count records outside the range against max_records", async () => {
+    let n = 0;
+    const { run } = await ctx({
+      "/developer/v2/activity/workout": () =>
+        ++n === 1
+          ? json({ records: [workoutRaw({ id: "after", start: "2026-12-14T18:00:00.000Z" }), workoutRaw({ id: "in" })], next_token: "p2" })
+          : json({ records: [workoutRaw({ id: "before", start: "2026-12-12T18:00:00.000Z" })], next_token: null }),
+    });
+    const out = await run("get_workouts_range", { start_date: "2026-12-13", end_date: "2026-12-13", max_records: 1 });
+    expect(out.workouts.map((w: any) => w.id)).toEqual(["in"]);
+    expect(out.truncated).toBe(false);
+  });
+
+  const tokyo = sleepRaw({ start: "2026-12-13T14:00:00.000Z", end: "2026-12-13T22:00:00.000Z", timezone_offset: "+09:00" });
+  const tokyoRecovery = recoveryRaw({ created_at: "2026-12-13T22:30:00.000Z" });
+
+  it("dates a recovery like the sleep it came from", async () => {
+    const { run } = await ctx({
+      "/developer/v2/activity/sleep": () => json({ records: [tokyo], next_token: null }),
+      "/developer/v2/activity/sleep/sleep-1": () => json(tokyo),
+      "/developer/v2/recovery": () => json({ records: [tokyoRecovery], next_token: null }),
+    });
+    const range = { start_date: "2026-12-14", end_date: "2026-12-14" };
+    expect((await run("get_sleep_range", range)).sleeps[0].date).toBe("2026-12-14");
+    expect((await run("get_recovery_range", range)).recoveries[0].date).toBe("2026-12-14");
+    expect((await run("get_latest_recovery")).date).toBe("2026-12-14");
+  });
+
+  it("still returns recoveries when the sign-in has no sleep permission", async () => {
+    const { client } = await makeClient(
+      { "/developer/v2/recovery": () => json({ records: [recoveryRaw()], next_token: null }) },
+      { tokens: { scope: "offline read:recovery" } },
+    );
+    const context: ToolContext = { client, timezone: LA, now: () => NOW };
+    for (const name of ["get_latest_recovery", "get_recovery_range"]) {
+      const out = (await tools.find((t) => t.name === name)!.handler({}, context)) as any;
+      expect((out.recoveries?.[0] ?? out).date).toBe("2026-12-13");
+    }
   });
 
   it("rejects a bad range with a friendly message", async () => {

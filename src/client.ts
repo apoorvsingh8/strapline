@@ -125,10 +125,13 @@ export class WhoopClient {
     if (!res.ok && res.status !== 404) throw new ApiError(res.status, "WHOOP refused the revoke request (HTTP " + res.status + ").");
   }
 
-  /** Follows nextToken pages for a collection endpoint until maxRecords is reached or data runs out. */
+  /**
+   * Follows nextToken pages for a collection endpoint until maxRecords is reached or data runs out.
+   * With `keep`, only matching records are returned and counted against maxRecords.
+   */
   async collect<T>(
     path: string,
-    opts: { start?: number; end?: number; scope: string; maxRecords: number },
+    opts: { start?: number; end?: number; scope: string; maxRecords: number; keep?: (record: T) => boolean },
   ): Promise<CollectionResult<T>> {
     const records: T[] = [];
     let nextToken: string | undefined;
@@ -136,18 +139,19 @@ export class WhoopClient {
       const page = (await this.get<Page<T>>(path, {
         scope: opts.scope,
         query: {
-          limit: Math.min(PAGE_SIZE, Math.max(1, opts.maxRecords - records.length)),
+          limit: opts.keep ? PAGE_SIZE : Math.min(PAGE_SIZE, Math.max(1, opts.maxRecords - records.length)),
           start: opts.start !== undefined ? new Date(opts.start).toISOString() : undefined,
           end: opts.end !== undefined ? new Date(opts.end).toISOString() : undefined,
           nextToken,
         },
       }))!;
-      records.push(...(page.records ?? []));
+      const found = page.records ?? [];
+      records.push(...(opts.keep ? found.filter(opts.keep) : found));
       nextToken = page.next_token || undefined;
-      if (records.length >= opts.maxRecords) {
+      if (records.length > opts.maxRecords || (!opts.keep && records.length === opts.maxRecords)) {
         return { records: records.slice(0, opts.maxRecords), truncated: Boolean(nextToken) || records.length > opts.maxRecords };
       }
-      if (!nextToken || (page.records ?? []).length === 0) return { records, truncated: false };
+      if (!nextToken || found.length === 0) return { records, truncated: false };
     }
   }
 }
