@@ -59,7 +59,7 @@ Data flow for a stdio tool call: Claude calls a tool, `server.ts` builds a conte
 
 Important behaviors to preserve:
 
-- **Tokens are read from disk on every call**, so running `strapline auth` while the server is running takes effect without a restart. Refresh is single-flight (`WhoopClient.refresh`) because WHOOP invalidates a refresh token once it is used.
+- **Tokens are read from disk on every call**, so running `strapline auth` while the server is running takes effect without a restart. Refresh is single-flight across every `WhoopClient` in the process (`WhoopClient.refresh`), because each tool call builds its own client and WHOOP invalidates a refresh token once it is used. Separate processes sharing one token file are not coordinated.
 - **Days are "wake-up days".** Sleeps are dated by their end, cycles by start + 12h, workouts by start. Range tools query WHOOP with a padded UTC window and then filter by local date, so day boundaries and DST are correct.
 - **Scopes are checked locally** against the saved scope string before calling WHOOP, and a 403 maps to `MissingScopeError`.
 - **stdout belongs to the MCP protocol** when running `serve`. Never `console.log` in server code paths; use `console.error`.

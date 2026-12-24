@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { WhoopClient } from "../src/client.js";
 import { loadTokens } from "../src/tokens.js";
 import { AuthRequiredError, MissingScopeError, RateLimitError } from "../src/errors.js";
-import { json, makeClient } from "./helpers.js";
+import { CONFIG, json, makeClient, mockFetch, tempEnv } from "./helpers.js";
 
 describe("WhoopClient", () => {
   it("sends the bearer token", async () => {
@@ -57,6 +58,41 @@ describe("WhoopClient", () => {
       { tokens: { expiresAt: 0 } },
     );
     await Promise.all([client.get("/v2/user/profile/basic"), client.get("/v2/user/profile/basic"), client.get("/v2/user/profile/basic")]);
+    expect(calls.filter((c) => c.url.pathname.includes("oauth2/token"))).toHaveLength(1);
+  });
+
+  it("shares one refresh between separate clients, as separate tool calls use", async () => {
+    const env = await tempEnv({ expiresAt: 0 });
+    let valid = "refresh-1";
+    const m = mockFetch({
+      "/oauth/oauth2/token": (_u, init) => {
+        if (new URLSearchParams(String(init?.body)).get("refresh_token") !== valid) return json({ error: "invalid_grant" }, 400);
+        valid = "refresh-2";
+        return json({ access_token: "access-2", refresh_token: valid, expires_in: 3600 });
+      },
+      "/developer/v2/user/profile/basic": () => json({ user_id: 1 }),
+    });
+    const call = () => new WhoopClient({ config: CONFIG, fetch: m.fetch, env }).get("/v2/user/profile/basic");
+    await expect(Promise.all([call(), call(), call()])).resolves.toHaveLength(3);
+    expect(m.calls.filter((c) => c.url.pathname.includes("oauth2/token"))).toHaveLength(1);
+  });
+
+  it("does not refresh again when a late 401 is for an already replaced token", async () => {
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    let n = 0;
+    const { client, calls } = await makeClient({
+      "/oauth/oauth2/token": () => json({ access_token: "access-2", refresh_token: "r2", expires_in: 3600 }),
+      "/developer/v2/user/profile/basic": async (_u, init) => {
+        if ((init?.headers as Record<string, string>).authorization === "Bearer access-2") return json({ ok: true });
+        if (++n === 2) await held; // the second 401 arrives after the first refresh is done
+        return json({}, 401);
+      },
+    });
+    const both = [client.get("/v2/user/profile/basic"), client.get("/v2/user/profile/basic")];
+    await Promise.race(both); // whichever got its 401 first
+    release();
+    await Promise.all(both);
     expect(calls.filter((c) => c.url.pathname.includes("oauth2/token"))).toHaveLength(1);
   });
 
